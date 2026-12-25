@@ -1,42 +1,40 @@
 name: Build
-
-on:
-  push:
-    branches: [master]
-  pull_request:
-    branches: [master]
-
+on: [pull_request, push]
+permissions:
+  contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v4
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          java-version: '25'
+          persist-credentials: false
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-disabled: true
+          cache-provider: basic
+      - name: Set up Java
+        uses: actions/setup-java@v6.3.0
+        with:
           distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Build
-        run: ./gradlew build
-
+          java-version: 25
+          check-latest: true
+      - name: Build with Gradle
+        run: ./gradlew build --stacktrace
       - name: Read mod version
         id: version
         run: echo "mod_version=$(grep '^mod_version' gradle.properties | cut -d= -f2 | tr -d ' ')" >> "$GITHUB_OUTPUT"
-
-      - name: Upload NeoForge artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload NeoForge artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # 7.0.2
         with:
           name: disconnect-packet-fix-neoforge-${{ steps.version.outputs.mod_version }}
           path: neoforge/build/libs/disconnect-packet-fix-neoforge-${{ steps.version.outputs.mod_version }}.jar
-
-      - name: Upload Fabric artifact
-        uses: actions/upload-artifact@v4
+          if-no-files-found: error
+      - name: Upload Fabric artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # 7.0.2
         with:
           name: disconnect-packet-fix-fabric-${{ steps.version.outputs.mod_version }}
           path: fabric/build/libs/disconnect-packet-fix-fabric-${{ steps.version.outputs.mod_version }}.jar
+          if-no-files-found: error
